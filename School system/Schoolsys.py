@@ -1,32 +1,36 @@
 import sqlite3
 import time
+import datetime
 
 
 class Manage:
 
     def main(self):
         print("Welcome to School System")
-        print(":::::::::\n"
-              "Main Menu\n"
-              ":::::::::\n"
-              "to add a student press a.\n"
-              "to add lesson to a student press l.\n"
-              "to delete a student press d.\n"
-              "to update a student information press u.\n"
-              "to show a student information press s.\n"
-              "to close the program press c.")
         while True:
+            print(":::::::::\n"
+                  "Main Menu\n"
+                  ":::::::::\n"
+                  "to add a student press a.\n"
+                  "to add lesson to a student press l.\n"
+                  "to add a new lesson to the system press n.\n"
+                  "to delete a student press d.\n"
+                  "to update a student information press u.\n"
+                  "to show a student information press s.\n"
+                  "to close the program press c.")
             option = input("choose one of the options: ")
             if option == "a":
-                return self.add_student()
+                self.add_student()
             elif option == "l":
-                return self.add_lesson(None)
+                self.add_lesson(None)
+            elif option == "n":
+                self.add_new_lesson()
             elif option == "d":
-                return self.delete_student()
+                self.delete_student()
             elif option == "u":
-                return self.update_student()
+                self.update_student()
             elif option == "s":
-                return self.show_students()
+                self.show_students()
             elif option == "c":
                 return None
             else:
@@ -40,48 +44,52 @@ class Manage:
         while True:
             first_name = input("Enter First Name: ")
             if first_name == "c":
-                return self.main()
-            elif first_name.isalpha():
+                return None
+            elif first_name.replace(" ", "").isalpha():
                 break
             print("Invalid Entry, First Name must be in letters only")
 
         while True:
             last_name = input("Enter Last Name: ")
             if last_name == "c":
-                return self.main()
-            elif last_name.isalpha():
+                return None
+            elif last_name.replace(" ", "").isalpha():
                 break
             print("Invalid Entry, Last Name must be in letters only")
 
         while True:
             age = input("Enter Age: ")
             if age == "c":
-                return self.main()
+                return None
             elif age.isdigit():
                 break
             print("Invalid Entry, Age must be in numbers")
 
         while True:
-            class_ = input("Enter Class: ")
-            if class_ == "c":
-                return self.main()
+            class_name = input("Enter Class: ")
+            if class_name == "c":
+                return None
             break
 
         while True:
             reg_date = input("Enter Registration Date: ")
             if reg_date == "c":
-                return self.main()
-            break
+                return None
+            try:
+                datetime.datetime.strptime(reg_date,"%m-%d-%Y")
+                break
+            except ValueError:
+                print("Invalid Entry, Registration Date must be in MM-DD-YYYY format")
 
-        exist = cursor.execute('''select * from students where FirstName = ? and LastName = ? and Age = ? and Class = ? and RegDate = ?''',
-                       (first_name, last_name, age, class_, reg_date)).fetchone()
+        exist = cursor.execute('''select * from Students where FirstName = ? and LastName = ? and Age = ? and Class = ? and RegDate = ?''',
+                       (first_name, last_name, age, class_name, reg_date)).fetchone()
         if exist:
             print("Student Already Exist")
-            return self.main()
+            return None
         else:
             try:
-                cursor.execute('''insert into students (FirstName, LastName, Age, Class, RegDate)
-                values (?, ?, ?, ?, ?)''', (first_name, last_name, age, class_, reg_date))
+                cursor.execute('''insert into Students (FirstName, LastName, Age, Class, RegDate)
+                values (?, ?, ?, ?, ?)''', (first_name, last_name, age, class_name, reg_date))
                 print("Student Added Successfully")
                 student_id = cursor.lastrowid
                 conn.commit()
@@ -91,45 +99,39 @@ class Manage:
                 return print(e)
 
     def add_lesson(self, student_id):
-        print("::::::::::::::\n"
-              "adding lesson\n"
-              "::::::::::::::")
+        print("::::::::::::::::::::::::\n"
+              "adding lesson to student\n"
+              "::::::::::::::::::::::::")
         if not student_id:
-            exist = [str(row[0]) for row in cursor.execute('''select student_id from students''')]
+            exist = [str(row[0]) for row in cursor.execute('''select Student_id from Students''')]
             if exist: print(f'IDs: {exist}')
-            else: print("IDs: [There're no student on the system currently]")
+            else: print("IDs: [There're no students on the system currently]")
 
             student_id = input("Enter Student ID, or press c to cancel and go back to main menu: ")
             if student_id == "c":
-                return self.main()
+                return None
             if student_id not in exist:
                 print("There's no student with this ID")
                 return self.add_lesson(None)
-            print(cursor.execute('''select * from students where student_id = ?''', (student_id,)).fetchone())
+            print(cursor.execute('''select * from Students where Student_id = ?''', (student_id,)).fetchone())
             confirm = input("Is this the right student? press any key to continue, or press n to deny: ")
             if confirm == "n":
                 return self.add_lesson(None)
-        print("Lesson's list\n"
-              "11. Islamic Studies\n"
-              "22. Arabic Language\n"
-              "33. English Language\n"
-              "44. Math\n"
-              "55. Physics\n"
-              "66. Chemistry")
-        valid_option = {"11", "22", "33", "44", "55", "66"}
+        for row in cursor.execute('''select * from Lessons'''): print(row)
+        valid_option = [row[0] for row in cursor.execute('''select Lesson_id from Lessons''').fetchall()]
         while True:
-            lesson_id = input(
-                "choose one of the options by typing its number, or press c to cancel and go back to main menu: ")
+            lesson_id = int(input(
+                "choose one of the options by typing its number, or press c to cancel and go back to main menu: "))
             if lesson_id == "c":
-                return self.main()
+                return None
             elif lesson_id in valid_option:
-                exist = cursor.execute('''select 1 from s_l where student_id = ? and lesson_id = ?''',
+                exist = cursor.execute('''select 1 from S_L where student_id = ? and Lesson_id = ?''',
                                        (student_id, lesson_id)).fetchone()
                 if exist:
                     print("Student already have this lesson")
                 elif not exist:
                     try:
-                        cursor.execute('''insert into s_l (student_id, lesson_id) values (?, ?)''', (student_id, lesson_id))
+                        cursor.execute('''insert into S_L (Student_id, Lesson_id) values (?, ?)''', (student_id, lesson_id))
                         print("Lesson Added Successfully")
                         conn.commit()
                     except Exception as e:
@@ -139,33 +141,63 @@ class Manage:
                     if other == "y":
                         return self.add_lesson(student_id)
                     elif other == "n":
-                        return self.main()
+                        return None
                     print("Invalid Entry)")
             print("Invalid Entry, Choose one of the options")
+
+    def add_new_lesson(self):
+        print(":::::::::::::::::\n"
+              "adding new lesson\n"
+              ":::::::::::::::::")
+        while True:
+            lesson_name = input("Enter Lesson Name, or press c to cancel and go back to main menu: ")
+            if lesson_name == "c":
+                return None
+            elif lesson_name.replace(" ", "").isalpha():
+                lesson_name = lesson_name.title()
+                break
+
+        exist = cursor.execute('''select Name from Lessons where Name = ?''', (lesson_name,)).fetchone()
+        if exist:
+            print("Lesson already Exist")
+        else:
+            try:
+                cursor.execute('''insert into Lessons (Name) values (?)''', (lesson_name,))
+                print("Lesson Added Successfully")
+                conn.commit()
+            except Exception as e:
+                print(e)
+        while True:
+            other = input("Do you want to add another new lesson? y/n: ")
+            if other == "y":
+                return self.add_new_lesson()
+            elif other == "n":
+                return None
+            print("Invalid Entry")
 
     def delete_student(self):
         print("::::::::::::::\n"
               "deleting student\n"
               "::::::::::::::")
-        exist = [int(row[0]) for row in cursor.execute('''select student_id from students''')]
+        exist = [int(row[0]) for row in cursor.execute('''select Student_id from Students''')]
         if exist:
             print(f'IDs: {exist}')
         else:
-            print("IDs: [There're no student on the system currently]")
+            print("IDs: [There're no students on the system currently]")
 
         while True:
             sid = input("Enter Student ID, or press c to cancel and go back to main menu: ")
             if sid == "c":
-                return self.main()
-            student_id = cursor.execute('''select student_id from students where student_id = ?''', (sid,)).fetchone()
+                return None
+            student_id = cursor.execute('''select Student_id from Students where Student_id = ?''', (sid,)).fetchone()
             if student_id:
-                print(cursor.execute('''select * from students where student_id = ?''', (sid,)).fetchone())
+                print(cursor.execute('''select * from Students where Student_id = ?''', (sid,)).fetchone())
                 while True:
                     confirm = input("Do you want to delete this student? y/n: ")
                     if confirm == "y":
                         try:
-                            cursor.execute('''delete from students where student_id = ?''', (sid,))
-                            cursor.execute('''delete from s_l where student_id = ?''', (sid,))
+                            cursor.execute('''delete from Students where Student_id = ?''', (sid,))
+                            cursor.execute('''delete from S_L where Student_id = ?''', (sid,))
                             print("Student Deleted Successfully")
                             conn.commit()
                         except Exception as e:
@@ -173,7 +205,7 @@ class Manage:
                         while True:
                             other = input("Do you want to delete another student? y/n: ")
                             if other == "y": return self.delete_student()
-                            elif other == "n": return self.main()
+                            elif other == "n": return None
                             print("Invalid entry")
                     elif confirm == "n": return self.delete_student()
                     print("Invalid entry")
@@ -184,20 +216,20 @@ class Manage:
         print("::::::::::::::\n"
               "updating student\n"
               "::::::::::::::")
-        exist = [int(row[0]) for row in cursor.execute('''select student_id from students''')]
+        exist = [int(row[0]) for row in cursor.execute('''select Student_id from Students''')]
         if exist:
             print(f'IDs: {exist}')
         else:
-            print("IDs: [There're no student on the system currently]")
+            print("IDs: [There're no students on the system currently]")
 
         student_id = input("Enter Student ID, or press c to cancel and go back to main menu: ")
         if student_id == "c":
-            return self.main()
-        exist = cursor.execute('''select student_id from students where student_id = ?''', (student_id,)).fetchone()
+            return None
+        exist = cursor.execute('''select Student_id from Students where Student_id = ?''', (student_id,)).fetchone()
         if not exist:
             print("There's no student with this ID")
             return self.update_student()
-        print(cursor.execute('''select * from students where student_id = ?''', (student_id,)).fetchone())
+        print(cursor.execute('''select * from Students where Student_id = ?''', (student_id,)).fetchone())
         confirm = input("Do you want to update this student? y/n: ")
         if confirm == "n":
             return self.update_student()
@@ -207,16 +239,16 @@ class Manage:
         while True:
             first_name = input("Enter First Name: ")
             if first_name == "c":
-                return self.update_student()
-            elif first_name.isalpha():
+                return None
+            elif first_name.replace(" ", "").isalpha():
                 break
             print("Invalid Entry, First Name must be in letters only")
 
         while True:
             last_name = input("Enter Last Name: ")
             if last_name == "c":
-                return self.update_student()
-            elif last_name.isalpha():
+                return None
+            elif last_name.replace(" ", "").isalpha():
                 break
             print("Invalid Entry, Last Name must be in letters only")
 
@@ -229,20 +261,24 @@ class Manage:
             print("Invalid Entry, Age must be in numbers")
 
         while True:
-            class_ = input("Enter Class: ")
-            if class_ == "c":
+            class_name = input("Enter Class: ")
+            if class_name == "c":
                 return self.update_student()
             break
 
         while True:
             reg_date = input("Enter Registration Date: ")
             if reg_date == "c":
-                return self.update_student()
-            break
+                return None
+            try:
+                datetime.datetime.strptime(reg_date, "%m-%d-%Y")
+                break
+            except ValueError:
+                print("Invalid Entry, Registration Date must be in MM-DD-YYYY format")
 
         try:
-            cursor.execute('''update students set firstname = ?, lastname = ?, age = ?, class = ?, RegDate = ? 
-            where student_id = ?''', (first_name, last_name, age, class_, reg_date, student_id))
+            cursor.execute('''update Students set Firstname = ?, Lastname = ?, Age = ?, Class = ?, RegDate = ? 
+            where Student_id = ?''', (first_name, last_name, age, class_name, reg_date, student_id))
             print("Student information updated successfully")
             conn.commit()
         except Exception as e:
@@ -252,31 +288,31 @@ class Manage:
             if other == "y":
                 return self.update_student()
             elif other == "n":
-                return self.main()
+                return None
             print("Invalid Entry")
 
     def show_students(self):
-        exist = [str(row[0]) for row in cursor.execute('''select student_id from students''').fetchall()]
+        exist = [str(row[0]) for row in cursor.execute('''select Student_id from Students''').fetchall()]
 
-        students = (cursor.execute('''select student_id, firstname, lastname, class from students''').fetchall())
+        students = (cursor.execute('''select Student_id, Firstname, Lastname, Class from Students''').fetchall())
         if students: print(students)
         else:
             print("There're no students on the system currently")
             time.sleep(1.5)
-            return self.main()
+            return None
         while True:
             student_id = input("Enter Student ID to show its details, or press c to cancel and go back to main menu: ")
             if student_id == "c":
-                return self.main()
+                return None
             elif student_id in exist:
                 try:
-                    print(cursor.execute('''select students.student_id, students.firstname, students.lastname, students.age, students.class, students.RegDate,
-                    group_concat(lessons.name, ', ')
-                    from students
-                    left join s_l on s_l.student_id = students.student_id
-                    left join lessons on lessons.lesson_id = s_l.lesson_id
-                    where students.student_id = ?
-                    group by students.student_id''', (student_id,)).fetchone())
+                    print(cursor.execute('''select Students.Student_id, Students.Firstname, Students.Lastname, Students.Age, Students.Class, Students.RegDate,
+                    group_concat(Lessons.name, ', ')
+                    from Students
+                    left join S_L on S_L.Student_id = Students.Student_id
+                    left join Lessons on Lessons.Lesson_id = S_L.Lesson_id
+                    where Students.Student_id = ?
+                    group by Students.Student_id''', (student_id,)).fetchone())
                 except Exception as e:
                     print(e)
             else: print("There's no student with this ID")
